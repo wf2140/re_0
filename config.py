@@ -1,0 +1,28 @@
+from pydantic_settings import BaseSettings
+
+class Settings(BaseSettings):
+    """应用配置类 。env里的变量对应一个属性"""
+    # Mysql数据库
+    db_host: str = "localhost"
+    db_port: int = 3306
+    db_user: str = "root"
+    db_password: str
+    db_name: str = "analytics"
+
+    # Redis缓存
+    redis_host: str = "localhost"
+    redis_port: int = 6379
+    redis_password: str
+
+    # LLM
+    qwen_api_key: str
+    qwen_model: str = "qwen-plus-2025-07-14"
+    llm_temperature: float = 0.0
+
+    model_config = {
+        "env_file":".env",
+        "env_file_encoding":"utf-8"
+    }
+
+# 整个项目共享一个配置对象
+settings = Settings()

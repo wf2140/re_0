@@ -1,0 +1,9 @@
+# .dockerignore - 告诉 Docker 哪些文件不要复制进镜像
+
+venv/
+__pycache__/
+*.pyc
+.git/
+.env          # ⚠️ 重要：.env 不能打包进镜像，否则会泄露 API Key
+.gitignore
+*.md
