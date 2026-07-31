@@ -1,4 +1,5 @@
 .env
+test_xx/
 
 #python虚拟环境
 .venv/
