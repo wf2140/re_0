@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     qwen_api_key: str = ""
     qwen_model: str = "qwen-plus-2025-07-14"
     llm_temperature: float = 0.0
+    qwen_base_url: str = ""
 
     model_config = SettingsConfigDict(
         env_file=str(PROJECK_ROOT / ".env"),
