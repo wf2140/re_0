@@ -11,6 +11,9 @@ class Settings(BaseSettings):
     db_password: str = ""
     db_name: str = "analytics"
 
+    # 表结构白名单
+    allowed_tables: str = ""
+
     # Redis缓存
     redis_host: str = "localhost"
     redis_port: int = 6379
