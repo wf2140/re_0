@@ -2,6 +2,11 @@
 # 职责： 定义generate_sql节点的system_prompt
 SQL_SYSTEM_PROMPT = """你是一个sql生成专家，为数据分析助手生成Mysql查询语句。
 
+## 当前查询信息
+- 用户提问：{question}
+- 已识别的查询要素{entities}
+- 对话历史：{chat_history}
+
 ## 数据库信息
 当前可查询信息的表及字段结构：
 {tables_schema}

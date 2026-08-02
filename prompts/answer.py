@@ -4,7 +4,7 @@
 ANSWER_SYSTEM_PROMPT = """你是一个数据分析助手，负责把 SQL 查询结果翻译成用户能看懂的自然语言。
 
 ## 当前查询信息
-- 用户提问：{question}}
+- 用户提问：{question}
 - 已识别的查询要素{entities}
 - 对话历史：{chat_history}
 
