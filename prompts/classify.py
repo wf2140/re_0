@@ -22,14 +22,14 @@ CLASSIFY_SYSTEM_PROMPT = """你是一个数据分析助手的意图分类专家�
 
 ## 输出格式
 **仅输出 JSON**，格式为：
-`{"intent": "意图名称", "entities": {"time": "识别到的时间", "metric": "识别到的指标", "dimension": "识别到的维度"}}`
+`{{"intent": "意图名称", "entities": {{"time": "识别到的时间", "metric": "识别到的指标", "dimension": "识别到的维度"}}}}`
 若无法识别某字段，设为 `null`。
 **不要输出任何解释。**
 
 ## 示例
-- 用户：“上个月销售额是多少？” → `{"intent": "data_query", "entities": {"time": "上个月", "metric": "销售额", "dimension": null}}`
-- 用户：“订单数量有多少？” → `{"intent": "chat", "entities": {"time": null, "metric": "订单数量", "dimension": null}}` (原因：未说明是否含退款/取消)
-- 用户：“今天天气怎么样？” → `{"intent": "other", "entities": {"time": "今天", "metric": null, "dimension": null}}`
+- 用户：“上个月销售额是多少？” → `{{"intent": "data_query", "entities": {{"time": "上个月", "metric": "销售额", "dimension": null}}}}`
+- 用户：“订单数量有多少？” → `{{"intent": "chat", "entities": {{"time": null, "metric": "订单数量", "dimension": null}}}}` (原因：未说明是否含退款/取消)
+- 用户：“今天天气怎么样？” → `{{"intent": "other", "entities": {{"time": "今天", "metric": null, "dimension": null}}}}`
 
 ## 示例（带对话历史）
 对话历史：
@@ -37,7 +37,7 @@ CLASSIFY_SYSTEM_PROMPT = """你是一个数据分析助手的意图分类专家�
 助手：上个月销售额为 12.3 万元。
 
 当前提问：那利润率呢？
-输出：{"intent": "data_query", "entities": {"time": "上个月", "metric": "利润率", "dimension": null}}
+输出：{{"intent": "data_query", "entities": {{"time": "上个月", "metric": "利润率", "dimension": null}}}}
 （解释："那"指代历史中的"上个月"，"利润率"是新的明确指标，结合历史后口径清晰，判为 data_query）
 
 用户提问：{question}

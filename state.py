@@ -1,6 +1,10 @@
 # State类型定义
 from typing import TypedDict
 from langchain_core.messages import BaseMessage
+class EntitiesDict(TypedDict):
+    time: str | None
+    metric: str | None
+    dimension: str | None
 class AgentState(TypedDict):
     """Agent的全局状态，每个节点返回的字典会自动合并到这里"""
     # 用户原始提问
@@ -11,7 +15,7 @@ class AgentState(TypedDict):
     intent: str
 
     # llm分类提取时的实体（时间，指标，维度）
-    entities: dict
+    entities: EntitiesDict
     # LLM 生成的sql语句
     # generate_sql节点填充
     sql: str
