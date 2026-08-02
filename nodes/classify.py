@@ -1,7 +1,12 @@
 import json
 import re
+from http.client import responses
+
 from loguru import logger
 from langchain_core.messages import HumanMessage, AIMessage, SystemMessage
+from markdown_it.common.entities import entities
+
+from config import settings
 from prompts.classify import CLASSIFY_SYSTEM_PROMPT,CLASSIFY_USER_PROMPT
 from state import AgentState,EntitiesDict
 from services.llm import get_llm
@@ -42,19 +47,31 @@ def _parse_classify_output(raw_output: str)->dict:
 
 
 async def classify(state: AgentState)->dict:
-    question = state["question"]
+    question = state.get("question","")
+    messages_count = len(state.get("messages",[]))
+    logger.info(f"[classify] 入口 | question={question[:50]}... | messages={messages_count}")
+
     chat_history = _format_history(state["messages"])
+    logger.debug(f"[classify] 历史格式化后：\n{chat_history}")
+
     messages = [
         SystemMessage(content=CLASSIFY_SYSTEM_PROMPT.format(chat_history=chat_history, question=question)),
         HumanMessage(content=CLASSIFY_USER_PROMPT.format(question=question)),
     ]
     llm = get_llm()
+    logger.debug(f"[classify] 即将调用 LLM | model={settings.qwen_model}")
+
     response = await llm.ainvoke(messages)
+    logger.debug(f"[classify] LLM原始输出 | {response.content[:200]}")
+
     classify_d = _parse_classify_output(response.content)
+    logger.debug(f"[classify] 解析结果 | intent={classify_d.get('intent')} | entities={classify_d.get('entities')}")
     if not classify_d or "intent" not in classify_d:
         logger.warning(f"LLM 输出解析失败，走关键词兜底。原始输出：{response.content[:100]}")
         classify_d=_format_classify(question)
+        logger.debug(f"[classify] 兜底结果 | intent={classify_d.get('intent')}")
         return classify_d
+    logger.info(f"[classify] 出口 | intent={classify_d.get('intent')} | entities={classify_d.get('entities')}")
     return classify_d
 
 
