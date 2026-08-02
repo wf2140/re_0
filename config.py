@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     llm_temperature: float = 0.0
     qwen_base_url: str = ""
 
+    # 对话记忆保留轮数（防止prompt过长）
+    max_history_turns: int = 10
+
     model_config = SettingsConfigDict(
         env_file=str(PROJECK_ROOT / ".env"),
         env_file_encoding="utf-8"
