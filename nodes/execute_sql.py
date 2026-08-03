@@ -3,6 +3,7 @@ from state import AgentState
 from sqlalchemy import text
 from loguru import logger
 from services.database import engine
+from services.cache import set_cached_result
 
 _FORBIDDEN_KEYWORDS = ["DROP", "DELETE", "INSERT", "UPDATE", "ALTER", "TRUNCATE", "CREATE"]
 def _is_sql_safe(sql:str)->bool:
@@ -25,6 +26,8 @@ async def execute_sql(state: AgentState)->dict:
             result = await conn.execute(text(sql))
             rows = result.fetchall()
             logger.info(f"[execute_sql] 执行成功 | 返回 {len(rows)} 行")
+
+            await set_cached_result(state["question"],{"sql": sql})
             return {"query_result": str(rows), "error": ""}
     except Exception as e:
         logger.error(f"[execute_sql] 执行失败: {e}")

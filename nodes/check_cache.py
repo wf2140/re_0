@@ -11,7 +11,7 @@ async def check_cache(state: AgentState)->dict:
     logger.debug(f"[check_cache] 查缓存 | 返回：\n{result}")
     if result:
         logger.info(f"[check_cache] 出口 | 缓存命中")
-        return {"cached": True,"query_result": result["query_result"],"final_answer": result["final_answer"]}
+        return {"cached": True,"sql": result["sql"]}
     else:
         logger.info(f"[check_cache] 出口 | 缓存未命中")
         return {"cached":False}
