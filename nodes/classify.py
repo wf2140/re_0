@@ -22,6 +22,8 @@ def _format_history(messages: list, max_messages: int = 10) -> str:
         AI：上个月销售额为 12.3 万元。
         用户：那利润率呢？
     """
+    if not messages:
+        return "没有历史"
     messages = messages[-max_messages:]
     lines = []
     for message in messages:

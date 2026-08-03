@@ -4,9 +4,7 @@ SQL_SYSTEM_PROMPT = """你是一个sql生成专家，为数据分析助手生成
 
 ## 当前查询信息
 - 用户提问：{question}
-- 已识别的查询要素{entities}
-- 对话历史：{chat_history}
-
+识别的要素：{entities}
 ## 数据库信息
 当前可查询信息的表及字段结构：
 {tables_schema}
@@ -41,7 +39,5 @@ SQL_SYSTEM_PROMPT = """你是一个sql生成专家，为数据分析助手生成
 3. 当用户要求写操作时：
    输出 ERROR: 我只有数据查询权限，无法执行写操作
    此时不输出 SQL
-
-用户提问：{question}
 """
 SQL_USER_PROMPT = "{question}"
