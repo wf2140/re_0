@@ -53,7 +53,7 @@ async def classify(state: AgentState)->dict:
     messages_count = len(state.get("messages",[]))
     logger.info(f"[classify] 入口 | question={question[:50]}... | messages={messages_count}")
 
-    chat_history = _format_history(state["messages"])
+    chat_history = _format_history(state.get("messages",[]))
     logger.debug(f"[classify] 历史格式化后：\n{chat_history}")
 
     messages = [

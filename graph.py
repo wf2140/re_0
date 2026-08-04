@@ -11,7 +11,7 @@ from nodes.handle_error import handle_error
 
 def route_by_intent(state:AgentState)->str:
     """classify 之后：根据意图走不同分支"""
-    if state["intent"] == "date_query":
+    if state["intent"] == "data_query":
         return "check_cache"
     elif state["intent"] == "chat":
         return "generate_answer"
