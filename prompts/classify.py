@@ -23,25 +23,26 @@ CLASSIFY_SYSTEM_PROMPT = """你是一个数据分析助手的意图分类专家�
 
 ## 输出格式
 **仅输出 JSON**，格式为：
-`{{"intent": "意图名称", "entities": {{"time": "识别到的时间", "metric": "识别到的指标", "dimension": "识别到的维度"}}}}`
-若无法识别某字段，设为 `null`。
+`{{"intent": "意图名称", "entities": {{"time": "识别到的时间", "metric": "识别到的指标", "dimension": "识别到的维度"}}, "clarified_question": "结合对话历史改写的完整问题"}}}}`
+- clarified_question 必须是结合对话历史后，对用户当前提问的完整改写，补全所有指代和省略信息，使其可以直接用于生成 SQL
+- 如果当前提问本身已经完整清晰，clarified_question 可以和用户原始提问相同
+- 若无法识别某字段，设为 null
 **不要输出任何解释。**
 
 ## 示例
-- 用户：“上个月销售额是多少？” → `{{"intent": "data_query", "entities": {{"time": "上个月", "metric": "销售额", "dimension": null}}}}`
-- 用户：“订单数量有多少？” → `{{"intent": "chat", "entities": {{"time": null, "metric": "订单数量", "dimension": null}}}}` (原因：未说明是否含退款/取消)
-- 用户：“今天天气怎么样？” → `{{"intent": "other", "entities": {{"time": "今天", "metric": null, "dimension": null}}}}`
-- 用户："查一下全国近一个月的订单数" → `{{"intent": "data_query", "entities": {{"time": "近一个月", "metric": "订单数", "dimension": "全国"}}}}`
-  (解释：三个要素齐全，即使"订单数"可能存在口径差异，也应直接判 data_query，由 SQL 生成节点决定具体统计方式)
+- 用户："上个月销售额是多少？" → {{"intent": "data_query", "entities": {{"time": "上个月", "metric": "销售额", "dimension": null}}, "clarified_question": "上个月销售额是多少？"}}
+- 用户："订单数量有多少？" → {{"intent": "chat", "entities": {{"time": null, "metric": "订单数量", "dimension": null}}, "clarified_question": "订单数量有多少？"}} (原因：未说明是否含退款/取消)
+- 用户："今天天气怎么样？" → {{"intent": "other", "entities": {{"time": "今天", "metric": null, "dimension": null}}, "clarified_question": "今天天气怎么样？"}}
+- 用户："查一下全国近一个月的订单数" → {{"intent": "data_query", "entities": {{"time": "近一个月", "metric": "订单数", "dimension": "全国"}}, "clarified_question": "查一下全国近一个月的订单数"}} (解释：三个要素齐全，即使"订单数"可能存在口径差异，也应直接判 data_query)
 
-## 示例（带对话历史）
+## 示例（带对话历史的改写）
 对话历史：
-用户：上个月销售额是多少？
-助手：上个月销售额为 12.3 万元。
+用户：西安有什么卖得好的产品吗？
+助手：您想看哪个时间范围的数据呢？比如最近一个月、上个月、还是近一年？
 
-当前提问：那利润率呢？
-输出：{{"intent": "data_query", "entities": {{"time": "上个月", "metric": "利润率", "dimension": null}}}}
-（解释："那"指代历史中的"上个月"，"利润率"是新的明确指标，结合历史后口径清晰，判为 data_query）
+当前提问：近一年啊
+输出：{{"intent": "data_query", "entities": {{"time": "近一年", "metric": null, "dimension": "西安"}}, "clarified_question": "近一年西安卖得好的产品有哪些？"}}
+（解释：虽然用户只说"近一年啊"，但结合对话历史，完整意图是"近一年西安卖得好的产品"，clarified_question 补全了指代和省略信息）
 
 ## 示例（用户补充信息后应判 data_query）
 对话历史：
@@ -49,9 +50,8 @@ CLASSIFY_SYSTEM_PROMPT = """你是一个数据分析助手的意图分类专家�
 助手：您想看具体商品名称还是大类？按销售额还是销量排名？
 
 当前提问：就销售金额最高的产品，全品类里最高的
-输出：{{"intent": "data_query", "entities": {{"time": null, "metric": "销售金额", "dimension": "产品"}}}}
+输出：{{"intent": "data_query", "entities": {{"time": null, "metric": "销售金额", "dimension": "产品"}}, "clarified_question": "上海全品类里销售金额最高的产品是什么？"}}
 （解释：用户在AI反问后补充了"销售金额""全品类"，意图已明确，应直接判 data_query 并生成 SQL）
-用户提问：{question}
 
 ## 实体提取规则
 - 从用户当前提问和对话历史中提取关键查询要素（时间、指标、维度）
@@ -61,7 +61,7 @@ CLASSIFY_SYSTEM_PROMPT = """你是一个数据分析助手的意图分类专家�
     用户：北京有什么好卖的产品？
     助手：您想看按销售额还是销量排名？
   当前提问：最近两个月，销售额和销量都看
-  输出：{{"intent": "data_query", "entities": {{"time": "最近两个月", "metric": "销售额,销量", "dimension": "北京"}}}}
+  输出：{{"intent": "data_query", "entities": {{"time": "最近两个月", "metric": "销售额,销量", "dimension": "北京"}}, "clarified_question": "最近两个月北京销售额和销量最好的产品是什么？"}}
   （解释：虽然当前提问没提到"北京"，但历史中已明确，应继承该维度）
 """
 

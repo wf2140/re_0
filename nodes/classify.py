@@ -67,13 +67,16 @@ async def classify(state: AgentState)->dict:
     logger.debug(f"[classify] LLM原始输出 | {response.content[:200]}")
 
     classify_d = _parse_classify_output(response.content)
-    logger.debug(f"[classify] 解析结果 | intent={classify_d.get('intent')} | entities={classify_d.get('entities')}")
+    logger.debug(f"[classify] 解析结果 | intent={classify_d.get('intent')} | entities={classify_d.get('entities')} | clarified_question={classify_d.get('clarified_question')}")
     if not classify_d or "intent" not in classify_d:
         logger.warning(f"LLM 输出解析失败，走关键词兜底。原始输出：{response.content[:100]}")
         classify_d=_format_classify(question)
         logger.debug(f"[classify] 兜底结果 | intent={classify_d.get('intent')}")
         return classify_d
-    logger.info(f"[classify] 出口 | intent={classify_d.get('intent')} | entities={classify_d.get('entities')}")
+    # if not classify_d or "intent" not in classify_d:
+    #     classify_d = _format_classify(question)  # ← 兜底函数返回的 dict 里如果有 clarified_question，就不用额外处理
+    #     return classify_d
+    logger.info(f"[classify] 出口 | intent={classify_d.get('intent')} | entities={classify_d.get('entities')},clarified_question={classify_d.get('clarified_question')}")
     return classify_d
 
 
@@ -92,14 +95,14 @@ def _format_classify(question: str) -> dict:
     # 2. 根据命中组合决定意图
     if not has_data and not has_metric:
         # 跟数据完全无关 → other
-        return {"intent": "other", "entities": {"time": None, "metric": None, "dimension": None}}
+        return {"intent": "other", "entities": {"time": None, "metric": None, "dimension": None},"clarified_question": question}
 
     if has_metric and has_time:
         # 同时有指标+时间 → 高置信度 data_query
-        return {"intent": "data_query", "entities": {"time": None, "metric": None, "dimension": None}}
+        return {"intent": "data_query", "entities": {"time": None, "metric": None, "dimension": None},"clarified_question": question}
 
     # 3. 其他情况（有数据词但不明确）→ chat
-    return {"intent": "chat", "entities": {"time": None, "metric": None, "dimension": None}}
+    return {"intent": "chat", "entities": {"time": None, "metric": None, "dimension": None},"clarified_question": question}
 
 # def _format_classify(question: str)->dict:
 #     classify_d = dict()

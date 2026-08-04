@@ -10,7 +10,7 @@ from nodes.classify import _format_history
 
 async def generate_sql(state: AgentState)->dict:
 
-    question = state["question"]
+    question = state.get("clarified_question", state["question"])
     entities = state.get("entities", {})
     logger.info(f"[generate_sql] 入口 | question={question[:50]} | entities={entities}")
 

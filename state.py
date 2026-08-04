@@ -10,6 +10,9 @@ class AgentState(TypedDict):
     # 用户原始提问
     question: str
 
+    # classify 节点结合对话历史改写后的question
+    clarified_question: str
+
     # 意图分类结果，可选值:"date_query" | "chat" | “other”
     # 初始为空字符串，classify会填充
     intent: str
