@@ -5,6 +5,7 @@
 import json
 import hashlib
 import redis.asyncio as aioredis
+from prompts.sql import SQL_SYSTEM_PROMPT
 # redis.asyncio 时redis库 4.x+ 的异步模块
 # 旧版需要单独装aioredis，现在合并进redis主库了
 
@@ -20,6 +21,8 @@ redis_client = aioredis.Redis(
     decode_responses=True,
 )
 
+PROMPT_VERSION = hashlib.md5(SQL_SYSTEM_PROMPT.encode("utf-8")).hexdigest()[:8]
+
 def _make_cache_key(question:str)->str:
     """生成缓存key
 
@@ -33,7 +36,7 @@ def _make_cache_key(question:str)->str:
     """
 
     question_hash = hashlib.md5(question.encode("utf-8")).hexdigest()
-    return f"sql_cache:{question_hash}"
+    return f"sql_cache:{PROMPT_VERSION}:{question_hash}"
 
 async def get_cached_result(question:str)->dict | None:
     """查缓存，命中返回dict，没命中返回None
