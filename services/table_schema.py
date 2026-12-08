@@ -46,12 +46,15 @@ async def get_table_schemas()->str:
                 for row in rows:
                     field_name = row[0]
                     field_type = row[1]
+                    column_key = row[3] if len(row) > 3 else ""
 
                     if is_sensitive_field(field_name):
                         logger.debug(f"一过滤敏感字段：{table_name}.{field_name}")
                         continue
 
-                    lines.append(f" - {field_name} ({field_type})")
+                    # 把主键标记一并写进 schema，否则模型只能靠字段名猜关联键
+                    mark = "  [主键]" if column_key == "PRI" else ""
+                    lines.append(f" - {field_name} ({field_type}){mark}")
                 lines.append("")
                 schemas.append("\n".join(lines))
                 logger.debug(f"以获取表结构{table_name}({len(rows)})个字段")
