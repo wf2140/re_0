@@ -5,7 +5,7 @@ import re
 from loguru import logger
 from services.database import engine
 from services.cache import set_cached_result
-from services.table_schema import SENSITIVE_FIELDS
+from services.table_schema import is_sensitive_field
 
 _FORBIDDEN_KEYWORDS = ["DROP", "DELETE", "INSERT", "UPDATE", "ALTER", "TRUNCATE", "CREATE"]
 def _is_sql_safe(sql:str)->bool:
@@ -50,7 +50,7 @@ async def execute_sql(state: AgentState)->dict:
                 if rows:
                     # 获取返回结果的列名，过滤敏感字段
                     columns = list(result.keys())
-                    safe_columns = [c for c in columns if c.lower() not in SENSITIVE_FIELDS]
+                    safe_columns = [c for c in columns if not is_sensitive_field(c)]
                     # 只保留安全列，去掉敏感列
                     filtered_rows = []
                     for row in rows:
