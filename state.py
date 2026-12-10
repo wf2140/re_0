@@ -22,6 +22,10 @@ class AgentState(TypedDict, total=False):
 
     # llm分类提取时的实体（时间，指标，维度）
     entities: EntitiesDict
+
+    # classify 记录本次用到的默认口径，例如「时间范围：用户未指定，默认最近30天」
+    # 由 generate_answer 负责告知用户，避免用户把默认条件当成自己指定的条件
+    applied_defaults: list[str]
     # LLM 生成的sql语句
     # generate_sql节点填充
     sql: str
