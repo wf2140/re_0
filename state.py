@@ -1,11 +1,14 @@
 # State类型定义
 from typing import TypedDict
 from langchain_core.messages import BaseMessage
+from langgraph.graph.message import add_messages
+from typing import Annotated
+
 class EntitiesDict(TypedDict):
     time: str | None
     metric: str | None
     dimension: str | None
-class AgentState(TypedDict):
+class AgentState(TypedDict, total=False):
     """Agent的全局状态，每个节点返回的字典会自动合并到这里"""
     # 用户原始提问
     question: str
@@ -13,7 +16,7 @@ class AgentState(TypedDict):
     # classify 节点结合对话历史改写后的question
     clarified_question: str
 
-    # 意图分类结果，可选值:"date_query" | "chat" | “other”
+    # 意图分类结果，可选值:"data_query" | "chat" | “other”
     # 初始为空字符串，classify会填充
     intent: str
 
@@ -37,9 +40,9 @@ class AgentState(TypedDict):
     error: str
 
     # 是否命中缓存
-    # check_cache节点填充,为true时跳过sql生成和执行
+    # check_cache节点填充,为true时只跳过 SQL 生成，仍然执行缓存 SQL
     cached: bool
 
     # 对话历史（langgraph 用message这个特殊的key做记忆管理）
-    # langgraph的checkpointer会自动管理这个字段的累加
-    messages: list[BaseMessage]
+    # 改成由 add_messages 负责合并，checkpointer 负责保存和恢复状态
+    messages: Annotated[list[BaseMessage], add_messages]
