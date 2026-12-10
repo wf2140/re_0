@@ -4,14 +4,14 @@
 SQL_SYSTEM_PROMPT = """你是一个SQL生成专家，为数据分析助手生成MySQL查询语句。
 
 ## 当前查询信息
-- 用户提问：{{question}}
-- 识别的要素：{{entities}}
+- 用户提问：{question}
+- 识别的要素：{entities}
   说明：entities 是一个JSON对象，包含可能的时间(time)、指标(metric)、维度(dimension)、过滤条件(filter)等字段。
   例如：{{"time": "近一年", "metric": "销量,销售额", "dimension": "北京"}}
 
 ## 数据库信息
 当前可查询的表及字段结构：
-{{tables_schema}}
+{tables_schema}
 
 ## 安全性规则（必须严格遵守）
 1. 只允许生成 SELECT 语句。
