@@ -67,7 +67,6 @@ async def generate_answer(state: AgentState)->dict:
         messages = [
             SystemMessage(content=prompt),
             HumanMessage(content=question),
-            AIMessage(content=prompt),
         ]
         logger.debug(f"[generate_answer] 判定为data_query | 正在解析sql结果:{state["query_result"]}")
         llm = get_llm()
