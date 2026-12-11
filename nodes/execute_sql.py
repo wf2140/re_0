@@ -46,7 +46,7 @@ async def execute_sql(state: AgentState)->dict:
         logger.warning("[execute_sql] 没有有效的 SQL 语句")
         return {"query_result": "", "error": "没有可执行的 SQL 语句"}
     # 代码层安全检查
-    # 硬拦截 PROP/DELETE/INSERT/等危险关键词
+    # 硬拦截 DROP/DELETE/INSERT 等危险关键词
     for i,stmt in enumerate(statements):
         if not _is_sql_safe(stmt):
             logger.warning(f"[execute_sql] 拦截危险 SQL: {stmt[:50]}")
