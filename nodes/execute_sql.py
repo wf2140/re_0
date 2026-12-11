@@ -23,6 +23,20 @@ def _split_sql_statements(sql_text:str)->list[str]:
     statements = [s.strip() for s in sql_text.split(";") if s.strip()]
     return statements
 
+def _is_metadata_columns_query(sql: str) -> bool:
+    """判断是否为 DESCRIBE / DESC / SHOW COLUMNS 这类「列出字段」的元数据查询。
+
+    注意：只识别这几个入口，不代表覆盖所有数据库元数据查询。
+    未覆盖：SHOW CREATE TABLE、INFORMATION_SCHEMA、SHOW INDEX 等。
+    """
+    sql = sql.strip()
+    patterns = [
+        r"^DESCRIBE\b",
+        r"^DESC\b",
+        r"^SHOW\s+(?:FULL\s+)?COLUMNS\s+(?:FROM|IN)\b",
+    ]
+    return any(re.match(pattern, sql, re.IGNORECASE) for pattern in patterns)
+
 async def execute_sql(state: AgentState)->dict:
     sql_text = state["sql"].strip()
     logger.info(f"[execute_sql] 入口 | sql={sql_text[:50]}...")
@@ -46,18 +60,38 @@ async def execute_sql(state: AgentState)->dict:
             for i,stmt in enumerate(statements,1):
                 result = await conn.execute(text(stmt))
                 rows = result.fetchall()
-                logger.info(f"[execute_sql] 第{i}条，执行成功 | 返回 {len(rows)} 行 | rows={rows}")
-                if rows:
-                    # 获取返回结果的列名，过滤敏感字段
-                    columns = list(result.keys())
-                    safe_columns = [c for c in columns if not is_sensitive_field(c)]
-                    # 只保留安全列，去掉敏感列
-                    filtered_rows = []
+                columns = list(result.keys())
+                filtered_rows = []
+
+                if _is_metadata_columns_query(stmt):
+                    # 元数据查询：过滤 Field 列里命中敏感字段的整行
+                    field_column = next(
+                        (c for c in columns if c.lower() == "field"),
+                        None,
+                    )
+                    if field_column is None:
+                        logger.warning(f"[execute_sql] 第{i}条元数据查询未找到 Field 列，已拒绝返回")
+                        return {"query_result": "", "error": "元数据查询结果格式异常，已拒绝返回"}
+
+                    field_index = columns.index(field_column)
                     for row in rows:
-                        # Row 转成 dict 再过滤，最后转成字符串
+                        if not is_sensitive_field(str(row[field_index])):
+                            filtered_rows.append(dict(zip(columns, row)))
+                    logger.info(
+                        f"[execute_sql] 第{i}条元数据查询成功 | "
+                        f"原始行数={len(rows)} | 过滤行数={len(rows)-len(filtered_rows)}"
+                    )
+                else:
+                    # 普通查询：保持原有「按结果列名过滤」的逻辑
+                    safe_columns = [c for c in columns if not is_sensitive_field(c)]
+                    for row in rows:
                         row_dict = dict(zip(columns, row))
-                        safe_row = {k: row_dict[k] for k in safe_columns}
-                        filtered_rows.append(safe_row)
+                        filtered_rows.append({k: row_dict[k] for k in safe_columns})
+                    logger.info(
+                        f"[execute_sql] 第{i}条普通查询成功 | 返回行数={len(filtered_rows)}"
+                    )
+
+                if filtered_rows:
                     all_results.append(f"查询{i}结果：{filtered_rows}")
                 else:
                     all_results.append(f"查询{i}结果: 无数据")
