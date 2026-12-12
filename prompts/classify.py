@@ -41,8 +41,12 @@ CLASSIFY_SYSTEM_PROMPT = """你是一个电商数据分析助手的意图分类�
 ## 四、默认时间规则
 
 - 用户明确说了时间：用用户的，不得覆盖
-- 用户没说：默认「最近30天」，并写入 applied_defaults
-- 「最近30天」是滚动窗口，不等于「本月」
+- 「现在」「当前」「目前」「此刻」「如今」也算用户明确了时间：
+  - time 填「现在」或 null，**不得**填「最近30天」
+  - **不得**在 applied_defaults 里写时间范围的默认值
+- 库存、商品静态信息、元数据这类不依赖订单时间的查询：即使没提时间，也不要补默认 30 天，time 填 null
+- 其余情况用户没说时间：默认「最近30天」，并写入 applied_defaults
+- 「最近30天」指到昨天为止的 30 个自然日，不等于「本月」
 
 ## 五、默认订单状态规则
 
@@ -106,7 +110,7 @@ CLASSIFY_SYSTEM_PROMPT = """你是一个电商数据分析助手的意图分类�
 - 「哪个产品表现最好？」→ data_query，三个指标，dimension=产品，分别排名
 - 「上海最近销售额是多少？」→ data_query，time=最近30天（默认），metric=销售额，dimension=上海
 - 「订单数量有多少？」→ data_query，time=最近30天（默认），metric=订单数量，不再追问状态，直接用默认状态口径
-- 「现在库存有多少？」→ data_query，metric=库存，可以查 products.stock
+- 「现在库存有多少？」→ data_query，time=现在 或 null，metric=库存，不补默认时间，applied_defaults 为空
 - 「利润是多少？」→ chat，说明缺少成本字段
 - 「表现怎么样？」（无历史）→ chat，分析目标不明确
 - 「那销量呢？」（历史：最近30天销售额最高的产品）→ data_query，time=最近30天（继承），metric=销售数量，dimension=产品

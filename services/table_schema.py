@@ -55,6 +55,9 @@ async def get_table_schemas()->str:
                     # 把主键标记一并写进 schema，否则模型只能靠字段名猜关联键
                     mark = "  [主键]" if column_key == "PRI" else ""
                     lines.append(f" - {field_name} ({field_type}){mark}")
+                # 商品名称不唯一（500 个商品仅 318 个不同名称），必须显式告知模型
+                if table_name == "products":
+                    lines.append(" 注意：product_name 可能重复，商品唯一标识是 product_id")
                 lines.append("")
                 schemas.append("\n".join(lines))
                 logger.debug(f"以获取表结构{table_name}({len(rows)})个字段")

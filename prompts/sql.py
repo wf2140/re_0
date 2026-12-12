@@ -31,7 +31,7 @@ SQL_SYSTEM_PROMPT = """你是一个SQL生成专家，为数据分析助手生成
 4. 订单状态
    默认只统计 `'已完成'` 和 `'已支付'`，不包含 `'已取消'`、`'待支付'`、`'已发货'`
 5. 时间范围
-   用户未指定时默认最近 30 天（滚动窗口），见下方时间规则
+   用户未指定时默认最近 30 天（到昨天为止的 30 个自然日，不含今天），见下方时间规则
 
 补充说明：
 - 这套口径只适用于当前这份数据集。如果用户要求的是含税金额、实收金额、扣除退款后的净销售额等本数据集无法支持的算法，输出 ERROR 说明暂不支持，不要自行换一种算法。
@@ -51,7 +51,13 @@ SQL_SYSTEM_PROMPT = """你是一个SQL生成专家，为数据分析助手生成
 - 只有用户明确要求查看“已取消”“已发货”或“所有”状态时，才调整过滤条件。
 
 ## 时间范围规则
-- 订单经营分析类查询，用户未指定时间时，默认最近 30 天：`DATE_SUB(CURDATE(), INTERVAL 30 DAY)`
+- 订单经营分析类查询，用户未指定时间时，默认「最近 30 天」= 到昨天为止的 30 个自然日（含昨天，不含今天）
+  必须写成左闭右开区间，上下界都要写：
+  - `o`.`order_date` >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+  - AND `o`.`order_date` < CURDATE()
+- 禁止省略上界：只写 `>= DATE_SUB(CURDATE(), INTERVAL 30 DAY)` 会把今天及未来日期的订单也算进来
+- 不要把上界写成 `<= CURDATE()`：若 order_date 是 DATETIME 类型，它会漏掉今天零点之后的记录；
+  用 `< CURDATE()` 对 DATE 和 DATETIME 都正确
 - 用户明确说“上个月”“本月”“本周”“去年”等自然周期时，按实际周期精确计算，不套用默认 30 天
 - 用户明确说“一共”“总共”“全部历史”“所有”时，不加时间过滤
 - **以下查询不要求时间条件**（加了反而错）：
@@ -62,7 +68,12 @@ SQL_SYSTEM_PROMPT = """你是一个SQL生成专家，为数据分析助手生成
 
 ## 效率规则（必须严格遵守）
 1. WHERE 条件中优先使用索引字段（主键、日期字段）
-2. 所有查询必须加 LIMIT，默认 LIMIT 100；用户问题中有“一个”“最高”“最低”等限定词时按语义设 LIMIT 1
+2. LIMIT 规则分两类，不要一律加 LIMIT：
+   a) 明细列表类查询（如“列出订单明细”“最近的下了哪些单”）必须加 LIMIT，默认 100，防止结果集过大
+   b) 聚合结果、以及“所有/全部/各…分别”这类全量清单（如商品清单），不要加 LIMIT；
+      如果数据量确实需要截断，必须在回答中明确告知“仅返回前 N 条，共 M 条”，
+      不得让用户把部分结果当成全部
+   用户问题中有“一个”“最高”“最低”等限定词时按语义设 LIMIT 1
 3. 严禁使用 SELECT *。必须显式列出需要的字段，即使用户要求“查看全部字段”也不行。元数据查询用 DESCRIBE，不需要写 SELECT *
 4. 大表聚合查询（SUM/COUNT/AVG）要在 WHERE 中加时间范围，减少扫描行数（库存、商品静态信息除外）
 5. 根据查询类型选择写法：
@@ -88,6 +99,10 @@ SQL_SYSTEM_PROMPT = """你是一个SQL生成专家，为数据分析助手生成
   示例：dimension="上海" → JOIN `users` `u` ON `o`.`user_id` = `u`.`user_id` 且 `u`.`city` LIKE '%上海%'
 - 城市维度必须走 `users.city`，不允许用其他方式匹配地区
 - 商品维度：用 `products.product_name`、`products.category`、`products.brand`
+- 商品的唯一标识是 `products.product_id`；`product_name` 可能重复（不同商品可以同名）
+- 按商品统计或排名时，必须写 GROUP BY `p`.`product_id`（可以同时 SELECT `p`.`product_name` 用于展示），
+  只按 product_name 分组会把不同商品合并成一条
+- 按品类/品牌统计时按 `category` / `brand` 分组，不要额外加 product_id
 - 上方表结构里没有出现的字段，一律不允许出现在 SQL 中
 - 如果用户问题中的条件无法匹配任何表的任何字段，输出：ERROR: 表中无对应字段，请确认后重试
 
@@ -118,8 +133,9 @@ SELECT `p`.`product_name`, SUM(`o`.`quantity`) AS total_quantity
 FROM `orders` `o`
 JOIN `products` `p` ON `o`.`product_id` = `p`.`product_id`
 WHERE `o`.`order_date` >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+  AND `o`.`order_date` < CURDATE()
   AND `o`.`order_status` IN ('已完成', '已支付')
-GROUP BY `p`.`product_name`
+GROUP BY `p`.`product_id`, `p`.`product_name`
 ORDER BY total_quantity DESC
 LIMIT 3;
 
@@ -130,8 +146,9 @@ JOIN `products` `p` ON `o`.`product_id` = `p`.`product_id`
 JOIN `users` `u` ON `o`.`user_id` = `u`.`user_id`
 WHERE `u`.`city` LIKE '%上海%'
   AND `o`.`order_date` >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+  AND `o`.`order_date` < CURDATE()
   AND `o`.`order_status` IN ('已完成', '已支付')
-GROUP BY `p`.`product_name`
+GROUP BY `p`.`product_id`, `p`.`product_name`
 ORDER BY total_sales DESC
 LIMIT 1;
 
@@ -139,24 +156,26 @@ LIMIT 1;
 SELECT SUM(`o`.`quantity` * `o`.`price` * (1 - IFNULL(`o`.`discount_rate`, 0))) AS total_sales
 FROM `orders` `o`
 WHERE `o`.`order_date` >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+  AND `o`.`order_date` < CURDATE()
   AND `o`.`order_status` IN ('已完成', '已支付')
 LIMIT 1;
 SELECT SUM(`o`.`quantity`) AS total_quantity
 FROM `orders` `o`
 WHERE `o`.`order_date` >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+  AND `o`.`order_date` < CURDATE()
   AND `o`.`order_status` IN ('已完成', '已支付')
 LIMIT 1;
 SELECT COUNT(DISTINCT `o`.`order_id`) AS order_count
 FROM `orders` `o`
 WHERE `o`.`order_date` >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+  AND `o`.`order_date` < CURDATE()
   AND `o`.`order_status` IN ('已完成', '已支付')
 LIMIT 1;
 
-用户提问：现在库存有多少？
+用户提问：现在所有商品的库存？
 SELECT `p`.`product_name`, `p`.`stock`
 FROM `products` `p`
-ORDER BY `p`.`stock` DESC
-LIMIT 100;
+ORDER BY `p`.`stock` DESC;
 
 用户提问：orders 表有哪些字段？
 DESCRIBE `orders`;
