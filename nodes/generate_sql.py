@@ -5,6 +5,7 @@ from prompts.sql import SQL_SYSTEM_PROMPT, SQL_USER_PROMPT
 from state import AgentState,EntitiesDict
 from loguru import logger
 from services.table_schema import get_table_schemas
+from services.sql_sanitizer import strip_code_fence
 from nodes.classify import _format_history
 
 
@@ -54,6 +55,11 @@ async def generate_sql(state: AgentState)->dict:
     if response.content.strip().upper().startswith("ERROR"):
         logger.warning(f"[generate_sql] LLM 返回错误: {response.content}")
         return {"sql": "", "error": response.content}
-    return {"sql":response.content}
+
+    # 模型偶尔会无视「不加代码块标记」的要求，返回 ```sql ... ```，必须清洗
+    cleaned = strip_code_fence(response.content)
+    if cleaned != (response.content or "").strip():
+        logger.warning("[generate_sql] 检测到 Markdown 代码围栏，已剥离")
+    return {"sql": cleaned}
 
 

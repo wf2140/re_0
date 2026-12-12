@@ -6,6 +6,7 @@ from loguru import logger
 from services.database import engine
 from services.cache import set_cached_result
 from services.table_schema import is_sensitive_field
+from services.sql_sanitizer import strip_code_fence
 
 _FORBIDDEN_KEYWORDS = ["DROP", "DELETE", "INSERT", "UPDATE", "ALTER", "TRUNCATE", "CREATE"]
 def _is_sql_safe(sql:str)->bool:
@@ -38,7 +39,8 @@ def _is_metadata_columns_query(sql: str) -> bool:
     return any(re.match(pattern, sql, re.IGNORECASE) for pattern in patterns)
 
 async def execute_sql(state: AgentState)->dict:
-    sql_text = state["sql"].strip()
+    # 兜底再清洗一次：缓存里可能存有历史遗留的带围栏 SQL
+    sql_text = strip_code_fence(state["sql"])
     logger.info(f"[execute_sql] 入口 | sql={sql_text[:50]}...")
 
     statements = _split_sql_statements(sql_text)
